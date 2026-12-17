@@ -86,8 +86,8 @@ for case, (name, node_ids) in enumerate([("School_all", all_nodes),
     for k, m, prob in zip(k_list, m_list, p_list):
         variance += comb(n - 1, k - 1) * prob * (1. - prob)
         covariance += comb(n - 2, k - 2) * prob * (1. - prob)
-        nk3 = 0 if k == 2 else comb(n - 3, k - 3)
-        B += 4. / 3. * (comb(n - 1, k - 1) + 2 * comb(n - 2, k - 2) + nk3) * prob * (1. - prob)
+        # B_norm of Theorem 2 with M = 1.
+        B += comb(n - 1, k - 1) * prob * (1. - prob) * (1. + 2. * prob * (1. - prob)) / 6.
         poisson_bound += Poisson_bound(M, prob, n, k)
         print(k, m, prob)
     sigma = np.sqrt(variance)
@@ -133,9 +133,8 @@ for case, (name, node_ids) in enumerate([("School_all", all_nodes),
     B_max = 0.
     for k, prob in zip(k_list, p_list):
         nk3 = 0 if k == 2 else comb(n - 3, k - 3)
-        B_max += 4. * app3_M / 3. * (comb(n - 1, k - 1)
-                 + 2 * app3_M * comb(n - 2, k - 2)
-                 + app3_M**2 * nk3) * prob * (1. - prob)
+        B_max += app3_M / 6. * (comb(n - 1, k - 1) + 3 * (app3_M - 1) * comb(n - 2, k - 2)
+                                + (app3_M - 1) * (app3_M - 2) * nk3) * prob * (1. - prob) * (1. + 2. * prob * (1. - prob))
     tau_max = 1.0 if app3_M == 1 else (variance - covariance) / sigma_max**2
     app3_bound = 2.**(13. / 2.) * 3.**(-3. / 4.) * app3_M**(9. / 16.) * B_max**.25 * sigma_max**(-.75) * tau_max**(-3. / 8.)
     #app3_bound = (2.**(7. / 2.) * 3.**(-3. / 4.)

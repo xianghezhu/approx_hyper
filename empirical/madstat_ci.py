@@ -68,6 +68,7 @@ distances = np.zeros((itr, 2))
 
 for repeat in range(itr):
     degree = np.zeros(n, dtype=int)
+    m_star = []
     for k, prob in zip(k_list, p_list):
 
         possible = comb(n, k)
@@ -89,9 +90,15 @@ for repeat in range(itr):
             if edge not in sample_edges:
                 sample_edges.add(edge)
                 degree[np.array(edge)] += 1
+        m_star.append(edge_count)
 
+    # Re-estimate p_k from the simulated hypergraph, then lambda from the re-estimated p_k.
+    p_star = [m / comb(n, k) for k, m in zip(k_list, m_star)]
+    mean_star = 0.
+    for k, prob in zip(k_list, p_star):
+        mean_star += comb(n - 1, k - 1) * prob
     sample_joint = degree[poisson_nodes]
-    distances[repeat] = [TVD_Poisson_exact(mean, sample_joint), Probability_error(mean, sample_joint)]
+    distances[repeat] = [TVD_Poisson_exact(mean_star, sample_joint), Probability_error(mean_star, sample_joint)]
 
 labels = ["joint_TV", "Application 2"]
 for label, values in zip(labels, distances.T):

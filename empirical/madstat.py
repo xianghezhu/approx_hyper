@@ -92,8 +92,8 @@ for name, min_k in [("full_all_sizes", 2), ("all_ge6", 6)]:
     print("k, m_k, p_hat")
     for k, m, prob in zip(k_list, m_list, p_list):
         variance += comb(n - 1, k - 1) * prob * (1. - prob)
-        nk3 = 0 if k == 2 else comb(n - 3, k - 3)
-        B += 4. / 3. * (comb(n - 1, k - 1) + 2 * comb(n - 2, k - 2) + nk3) * prob * (1. - prob)
+        # B_norm of Theorem 2 with M = 1.
+        B += comb(n - 1, k - 1) * prob * (1. - prob) * (1. + 2. * prob * (1. - prob)) / 6.
         poisson_bound += Poisson_bound(M, prob, n, k)
         print(k, m, prob)
     sigma = np.sqrt(variance)

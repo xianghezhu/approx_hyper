@@ -60,24 +60,40 @@ for k, prob in zip(k_list, p_list):
     covariance += comb(n - 2, k - 2) * prob * (1. - prob)
 sigma = np.sqrt(variance)
 sigma_max = np.sqrt(variance + (M - 1) * covariance)
-cov_matrix = np.full((M, M), covariance)
-np.fill_diagonal(cov_matrix, variance)
 
 normal = np.sort(rng.standard_normal(normal_itr))
-normal_joint = rng.standard_normal((app3_itr, M)) @ np.linalg.cholesky(cov_matrix).T / sigma_max
-normal_max = np.sort(normal_joint.max(axis=1))
+# Standard normals for the Application 3 reference; the covariance is applied in each replicate.
+standard_joint = rng.standard_normal((app3_itr, M))
 possible_edges = [np.array(list(combinations(range(n), k))) for k in k_list]
 results = np.zeros((itr, 4))
 
 for repeat in range(itr):
     degree = np.zeros(n, dtype=int)
+    m_star = []
     for possible, prob in zip(possible_edges, p_list):
         sample_edges = possible[rng.random(len(possible)) < prob]
         degree += np.bincount(sample_edges.ravel(), minlength=n)
+        m_star.append(len(sample_edges))
+    # Re-estimate p_k from the simulated hypergraph, then lambda, sigma and sigma_max from the re-estimated p_k.
+    p_star = [m / comb(n, k) for k, m in zip(k_list, m_star)]
+    mean_star = 0.
+    variance_star = 0.
+    covariance_star = 0.
+    for k, prob in zip(k_list, p_star):
+        mean_star += comb(n - 1, k - 1) * prob
+        variance_star += comb(n - 1, k - 1) * prob * (1. - prob)
+        covariance_star += comb(n - 2, k - 2) * prob * (1. - prob)
+    sigma_star = np.sqrt(variance_star)
+    sigma_max_star = np.sqrt(variance_star + (M - 1) * covariance_star)
+    # Rebuild the max-normal reference from the re-estimated covariance matrix.
+    cov_matrix_star = np.full((M, M), covariance_star)
+    np.fill_diagonal(cov_matrix_star, variance_star)
+    normal_joint = standard_joint @ np.linalg.cholesky(cov_matrix_star).T / sigma_max_star
+    normal_max = np.sort(normal_joint.max(axis=1))
     poisson_nodes = np.array([rng.choice(n, M, replace=False) for _ in range(groups)])
     sample_joint = degree[poisson_nodes]
-    sample_normal = (degree - mean) / sigma
-    sample_max = (sample_joint.max(axis=1) - mean) / sigma_max
+    sample_normal = (degree - mean_star) / sigma_star
+    sample_max = (sample_joint.max(axis=1) - mean_star) / sigma_max_star
     pvalue = (1. + app3_itr - np.searchsorted(normal_max, sample_max, side="left")) / (app3_itr + 1.)
     rejection_rate = np.mean(pvalue <= alpha)
     results[repeat] = [Kolmogorov_distance(sample_normal, normal),
