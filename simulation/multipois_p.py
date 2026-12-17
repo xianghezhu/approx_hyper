@@ -9,6 +9,8 @@ import scipy.stats as stat
 from math import comb
 from itertools import combinations
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 
 
 itr = 100000
@@ -25,6 +27,9 @@ for k_id, k in enumerate(k_list):
 
 tv_dist = np.zeros(len(c_list))
 stein_err = np.zeros(len(c_list))
+reps = 1000
+base_mean = np.zeros(len(c_list))
+base_band = np.zeros((2, len(c_list)))
 
 
 def TVD_Poisson_exact(lam, sample):
@@ -56,22 +61,36 @@ for p_id, c in enumerate(c_list):
                 for v in selected:
                     deg[:, v] += count
     tv_dist[p_id] = TVD_Poisson_exact(mean, deg)
+    # Poisson sampling baseline: the same statistic for itr i.i.d. draws from Po(mean)^M, repeated reps times.
+    base_rng = np.random.default_rng(2066 + p_id)
+    base = [TVD_Poisson_exact(mean, base_rng.poisson(mean, size=(itr, M))) for _ in range(reps)]
+    base_mean[p_id] = np.mean(base)
+    base_band[:, p_id] = np.quantile(base, [.025, .975])
 
-print(tv_dist, stein_err)
+print(tv_dist, stein_err, base_mean, base_band)
 
+
+# Legend entry for the baseline: shaded 95% range with the dashed mean line on top.
+base_handle = (Patch(color="gray", alpha=.3), Line2D([], [], color="gray", linestyle="--"))
 
 plt.figure()
 plt.plot(c_list, tv_dist, color="red", marker="x", label="Empirical TV distance")
-plt.plot(c_list, stein_err, color="blue", marker="^", label="Stein bound")
-plt.legend(prop={"size": 13})
+plt.plot(c_list, stein_err, color="blue", marker="^", label=r"Theorem 1 bound $B$")
+plt.plot(c_list, base_mean, color="gray", linestyle="--")
+plt.fill_between(c_list, base_band[0], base_band[1], color="gray", alpha=.3, label="Poisson sampling baseline")
+handles, labels = plt.gca().get_legend_handles_labels()
+plt.legend(handles[:2] + [base_handle], labels, prop={"size": 13})
 plt.xlabel("Probability parameter c", fontsize=15)
 plt.ylabel("TV distance", fontsize=15)
 plt.savefig("TV_multipois_M" + str(M) + "_n" + str(n) + "_p_change_k" + str(k_list[0]) + "_" + str(k_list[1]) + ".pdf", bbox_inches="tight")
 #plt.show()
 plt.figure()
 plt.plot(c_list, np.log(tv_dist), color="red", marker="x", label="Empirical TV distance")
-plt.plot(c_list, np.log(stein_err), color="blue", marker="^", label="Stein bound")
-plt.legend(prop={"size": 13})
+plt.plot(c_list, np.log(stein_err), color="blue", marker="^", label=r"Theorem 1 bound $B$")
+plt.plot(c_list, np.log(base_mean), color="gray", linestyle="--")
+plt.fill_between(c_list, np.log(base_band[0]), np.log(base_band[1]), color="gray", alpha=.3, label="Poisson sampling baseline")
+handles, labels = plt.gca().get_legend_handles_labels()
+plt.legend(handles[:2] + [base_handle], labels, prop={"size": 13})
 plt.xlabel("Probability parameter c", fontsize=15)
 plt.ylabel("Log TV distance", fontsize=15)
 plt.savefig("Log" + "TV_multipois_M" + str(M) + "_n" + str(n) + "_p_change_k" + str(k_list[0]) + "_" + str(k_list[1]) + ".pdf", bbox_inches="tight")

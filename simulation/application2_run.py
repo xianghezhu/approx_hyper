@@ -53,7 +53,7 @@ for n_id, n in enumerate(n_list):
         mean += nk1 * prob
         variance += nk1 * prob * (1. - prob)
         covariance += nk2 * prob * (1. - prob)
-        B += 4. * M / 3. * (nk1 + 2 * M * nk2 + M**2 * nk3) * prob * (1. - prob)
+        B += M / 6. * (nk1 + 3 * (M - 1) * nk2 + (M - 1) * (M - 2) * nk3) * prob * (1. - prob) * (1. + 2. * prob * (1. - prob))
     sigma = np.sqrt(variance + (M - 1) * covariance)
     cov_matrix = np.full((M, M), covariance)
     np.fill_diagonal(cov_matrix, variance)

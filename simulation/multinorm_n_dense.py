@@ -39,7 +39,7 @@ for n_id, n in enumerate(n_list):
         mean += comb(n - 1, k - 1) * prob
         variance += comb(n - 1, k - 1) * prob * (1. - prob)
         nk3 = 0 if k == 2 else comb(n - 3, k - 3)
-        B += 4. / 3. * (comb(n - 1, k - 1) + 2 * comb(n - 2, k - 2) + nk3) * prob * (1. - prob)
+        B += M / 6. * (comb(n - 1, k - 1) + 3 * (M - 1) * comb(n - 2, k - 2) + (M - 1) * (M - 2) * nk3) * prob * (1. - prob) * (1. + 2. * prob * (1. - prob))
     sigma = np.sqrt(variance)
     stein_err[n_id] = Stein_bound(B, sigma)
     rng = np.random.default_rng(1066 + n_id)
